@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# Node (if ever added)
+node_modules/
+npm-debug.log*
+
+# Local env files
+.env
+.env.local
+
+# Vercel
+.vercel/
+
+# Artwork folder — large binaries, served via CDN instead.
+# To use local artwork, remove this line and commit the folder.
+data/artwork/
