@@ -34,12 +34,16 @@ export function drawSleeve(canvas, album) {
 function _loadImage(url) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload  = () => resolve(img);
-    img.onerror = reject;
-    // Short timeout — if the CDN is slow, fall back to generative
+    // Do NOT set crossOrigin = 'anonymous'.
+    // The Cover Art Archive CDN uses multi-hop redirects to archive.org subdomains
+    // that don't reliably serve Access-Control-Allow-Origin headers. Setting
+    // crossOrigin forces a CORS-mode request which the browser blocks at the
+    // network level, firing onerror before the image ever loads.
+    // We only display images (ctx.drawImage), never read pixel data from real
+    // artwork, so CORS mode is not needed.
     const timeout = setTimeout(() => reject(new Error('timeout')), 6000);
-    img.onload = () => { clearTimeout(timeout); resolve(img); };
+    img.onload  = () => { clearTimeout(timeout); resolve(img); };
+    img.onerror = () => { clearTimeout(timeout); reject(new Error('load error')); };
     img.src = url;
   });
 }
@@ -57,8 +61,12 @@ function _drawRealArt(canvas, img) {
 
   ctx.drawImage(img, x, y, w, h);
 
-  // Very light grain overlay to keep it coherent with generative sleeves
-  _addGrain(ctx, size, _makeRng(_hash(canvas.dataset.id || 'x')), 0.04);
+  // Grain: drawing a cross-origin image without CORS mode taints the canvas,
+  // making getImageData() throw a SecurityError. Catch and skip silently —
+  // grain at 0.04 intensity on a photo is imperceptible anyway.
+  try {
+    _addGrain(ctx, size, _makeRng(_hash(canvas.dataset.id || 'x')), 0.04);
+  } catch (_) { /* tainted canvas — no grain on real artwork */ }
 }
 
 // ─── Generative art ───────────────────────────────────────────────────────────
